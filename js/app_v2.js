@@ -868,8 +868,8 @@ function renderShell(session) {
       <aside id="sidebar" class="collapsed">
         <div class="sidebar-brand" style="justify-content:space-between;align-items:center;padding-right:var(--space-4);">
           <div style="display:flex;align-items:center;">
-            <div class="sidebar-logo" style="width:36px;height:36px;background:white;border-radius:6px;padding:3px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-              <img src="logo.png?v=${window.CACHE_VERSION || Date.now()}" style="width:100%;height:100%;object-fit:contain;" alt="GEOSOL" />
+            <div class="sidebar-logo" style="${session.empresa === 'REDE' ? 'width:auto;min-width:48px;max-width:78px;height:36px;background:white;border-radius:6px;padding:3px 6px;' : 'width:36px;height:36px;background:white;border-radius:6px;padding:3px;'}display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+              <img src="${session.empresa === 'REDE' ? 'logo-rede.png' : 'logo.png'}?v=${window.CACHE_VERSION || Date.now()}" style="width:100%;height:100%;object-fit:contain;" alt="${session.empresa === 'REDE' ? 'REDE' : 'GEOSOL'}" />
             </div>
             <div class="sidebar-brand-text" style="margin-left:12px;">
               <div class="sidebar-brand-name">${session.empresa === 'REDE' ? 'REDE' : 'DIMAN-BHZ'}</div>
@@ -910,8 +910,8 @@ function renderShell(session) {
                 <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
               </svg>
             </div>
-            <div style="width:40px;height:40px;background:white;border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:var(--shadow-sm);transition:transform 0.2s;padding:4px;flex-shrink:0;" onclick="toggleSidebar()" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'" title="Abrir/Fechar Menu Lateral" class="topbar-title-wrap">
-              <img src="logo.png?v=${window.CACHE_VERSION || Date.now()}" style="width:100%;height:100%;object-fit:contain;" alt="GEOSOL Logo" />
+            <div style="${session.empresa === 'REDE' ? 'width:auto;min-width:82px;height:40px;padding:4px 8px;' : 'width:40px;height:40px;padding:4px;'}background:white;border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:var(--shadow-sm);transition:transform 0.2s;flex-shrink:0;" onclick="toggleSidebar()" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'" title="Abrir/Fechar Menu Lateral" class="topbar-title-wrap">
+              <img src="${session.empresa === 'REDE' ? 'logo-rede.png' : 'logo.png'}?v=${window.CACHE_VERSION || Date.now()}" style="width:100%;height:100%;object-fit:contain;" alt="${session.empresa === 'REDE' ? 'REDE Logo' : 'GEOSOL Logo'}" />
             </div>
             <div class="topbar-title-wrap">
               <div style="font-weight:900;font-size:1.2rem;letter-spacing:-0.03em;line-height:1;display:flex;align-items:center;gap:8px;">

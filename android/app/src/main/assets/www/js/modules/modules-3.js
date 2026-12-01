@@ -1588,7 +1588,10 @@ window.MeetingMode = (() => {
       <!-- Header bar -->
       <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 24px;background:#0A1929;border-bottom:1px solid rgba(30,136,229,.3);">
         <div style="display:flex;align-items:center;gap:16px;">
-          <div style="width:36px;height:36px;background:rgba(21,101,192,.8);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;">📺</div>
+          ${currentEmp === 'REDE'
+            ? `<div style="height:40px;background:white;border-radius:8px;padding:4px 10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><img src="logo-rede.png?v=${window.CACHE_VERSION || Date.now()}" style="height:100%;width:auto;object-fit:contain;" alt="REDE" /></div>`
+            : `<div style="width:36px;height:36px;background:rgba(21,101,192,.8);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;">📺</div>`
+          }
           <div>
             <div style="font-size:1.1rem;font-weight:900;color:white;letter-spacing:-.02em">${brandTitle}</div>
             <div style="font-size:.65rem;color:#8EACC8;text-transform:uppercase;letter-spacing:.1em;display:flex;align-items:center;gap:8px;">
