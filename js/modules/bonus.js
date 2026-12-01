@@ -24,14 +24,19 @@ window.BonusModule = (() => {
     return dateFilter === 'all' ? 'all' : startDate.toISOString().slice(0, 7);
   }
 
+  function getBonusStorageKey() {
+    const emp = (window.Auth && typeof window.Auth.getEmpresa === 'function') ? window.Auth.getEmpresa() : 'GEOSOL';
+    return emp === 'GEOSOL' ? 'diman_bonus_metrics_v2' : `diman_bonus_metrics_v2_${emp}`;
+  }
+
   function getMetrics() {
     try {
-      return JSON.parse(localStorage.getItem('diman_bonus_metrics_v2') || '{}');
+      return JSON.parse(localStorage.getItem(getBonusStorageKey()) || '{}');
     } catch(e) { return {}; }
   }
 
   function saveMetrics(metrics) {
-    localStorage.setItem('diman_bonus_metrics_v2', JSON.stringify(metrics));
+    localStorage.setItem(getBonusStorageKey(), JSON.stringify(metrics));
     Router.navigate('bonus', { force: true });
   }
 

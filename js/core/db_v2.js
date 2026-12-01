@@ -32,8 +32,63 @@ window.DB = (() => {
     meetingTasks: 'diman_meeting_tasks',
     followupTasks: 'diman_followup_tasks',
     vacations: 'diman_vacations',
-    assets: 'diman_assets'
+    assets: 'diman_assets',
+    actionPlans: 'diman_action_plans',
+    checklists: 'diman_checklists'
   };
+
+  const SCOPED_KEYS = new Set([
+    KEYS.equipment,
+    KEYS.tasks,
+    KEYS.parts,
+    KEYS.workforce,
+    KEYS.timesheets,
+    KEYS.replannings,
+    KEYS.restrictions,
+    KEYS.costs,
+    KEYS.lessons,
+    KEYS.notifications,
+    KEYS.solicitacoes,
+    KEYS.manuals,
+    KEYS.manualFolders,
+    KEYS.meetingTasks,
+    KEYS.followupTasks,
+    KEYS.vacations,
+    KEYS.assets,
+    KEYS.actionPlans,
+    KEYS.checklists
+  ]);
+
+  function hasActiveSession() {
+    try { return !!sessionStorage.getItem('diman_session'); }
+    catch (e) { return false; }
+  }
+
+  function getCurrentEmpresa() {
+    try {
+      if (window.Auth && typeof window.Auth.getEmpresa === 'function') {
+        return window.Auth.getEmpresa();
+      }
+      const raw = sessionStorage.getItem('diman_session');
+      if (raw) {
+        const s = JSON.parse(raw);
+        if (s) {
+          const normMat = String(s.matricula || '').trim().replace(/^0+/, '');
+          if (normMat === '2701') return 'REDE';
+          if (s.empresa && String(s.empresa).trim()) return String(s.empresa).trim().toUpperCase();
+          if (s.email && String(s.email).toLowerCase().includes('@redeengenharia')) return 'REDE';
+        }
+      }
+    } catch (e) {}
+    return 'GEOSOL';
+  }
+
+  function getItemEmpresa(item) {
+    if (item && item.empresa && String(item.empresa).trim()) {
+      return String(item.empresa).trim().toUpperCase();
+    }
+    return 'GEOSOL';
+  }
 
   window.GlobalEqFilter = '';
   function setGlobalEqFilter(id) {
@@ -146,13 +201,14 @@ window.DB = (() => {
     [KEYS.vacations]: []
   };
 
-  function get(key) {
+  function getRaw(key) {
     try {
       const d = localStorage.getItem(key);
       let arr = d ? JSON.parse(d) : INITIAL_DATA[key] || [];
       if (Array.isArray(arr) && arr.length > 0 && arr[0] && arr[0].id) {
          const latestMap = new Map();
          arr.forEach(item => {
+            if (!item || !item.id) return;
             const existing = latestMap.get(item.id);
             if (!existing) {
                latestMap.set(item.id, item);
@@ -173,6 +229,14 @@ window.DB = (() => {
       }
       return INITIAL_DATA[key] || []; 
     }
+  }
+  function get(key) {
+    let arr = getRaw(key);
+    if (SCOPED_KEYS.has(key) && Array.isArray(arr) && hasActiveSession()) {
+      const emp = getCurrentEmpresa();
+      return arr.filter(item => getItemEmpresa(item) === emp);
+    }
+    return arr;
   }
   function getObj(key) {
     try { return JSON.parse(localStorage.getItem(key) || '{}'); }
@@ -206,7 +270,7 @@ window.DB = (() => {
             const queueKey = `diman_dirty_${collection}`;
             const queue = JSON.parse(localStorage.getItem(queueKey) || '[]');
             if (queue.length > 0) {
-                const allData = get(collection) || [];
+                const allData = getRaw(collection) || [];
                 const queueSet = new Set(queue);
                 const itemsToPush = allData.filter(item => item && queueSet.has(item.id));
                 upsertPayload = itemsToPush.map(item => ({ collection: collection, key: item.id, data: item, updated_at: new Date().toISOString() }));
@@ -285,8 +349,8 @@ window.DB = (() => {
         console.error('Supabase Delete Error:', err);
      }
   }
-  function set(key, data) { 
-    if (typeof data === 'undefined') return;
+  function setRaw(key, data) {
+    if (typeof data === 'undefined') return false;
     let oldData = [];
     try { oldData = JSON.parse(localStorage.getItem(key)) || []; } catch(e){}
     
@@ -325,7 +389,6 @@ window.DB = (() => {
     } catch(err) {
       if (err.name === 'QuotaExceededError' || err.name === 'NS_ERROR_DOM_QUOTA_REACHED') {
         if (key === KEYS.tasks && Array.isArray(localDataToSave)) {
-            // Limpeza de emergência: Remove TODAS as fotos de tarefas concluídas para salvar a atual
             let emergencyData = localDataToSave.map(t => {
                 if (t && t.status === 'Concluída') {
                     if (t.fotoComprovacao || (t.anexos && t.anexos.length)) {
@@ -355,6 +418,88 @@ window.DB = (() => {
     
     if (changedItems.length > 0 || hasDeletions) {
         syncToSupabase(key, changedItems);
+    }
+    return true;
+  }
+
+  function set(key, data) {
+    if (typeof data === 'undefined') return false;
+    const isScoped = SCOPED_KEYS.has(key) && Array.isArray(data) && hasActiveSession();
+    if (!isScoped) {
+      return setRaw(key, data);
+    }
+
+    const currentEmp = getCurrentEmpresa();
+    const oldDataFull = getRaw(key);
+    const otherCompanyItems = Array.isArray(oldDataFull)
+      ? oldDataFull.filter(i => i && getItemEmpresa(i) !== currentEmp)
+      : [];
+    const sameCompanyOld = Array.isArray(oldDataFull)
+      ? oldDataFull.filter(i => i && getItemEmpresa(i) === currentEmp)
+      : [];
+
+    const taggedData = data.map(item => {
+      if (!item || typeof item !== 'object') return item;
+      return { ...item, empresa: item.empresa || currentEmp };
+    });
+
+    let changedItems = [];
+    let hasDeletions = false;
+
+    const newIds = new Set(taggedData.filter(Boolean).map(i => i.id).filter(Boolean));
+    const deletedItems = sameCompanyOld.filter(i => i && i.id && !newIds.has(i.id));
+    deletedItems.forEach(item => {
+      hasDeletions = true;
+      deleteFromSupabase(key, item.id);
+    });
+
+    const oldMap = new Map(sameCompanyOld.filter(Boolean).map(i => [i.id, i]));
+    taggedData.forEach(item => {
+      if (!item || !item.id) return;
+      const old = oldMap.get(item.id);
+      const oldTime = old && old.updatedAt ? new Date(old.updatedAt).getTime() : 0;
+      const newTime = item.updatedAt ? new Date(item.updatedAt).getTime() : 0;
+      if (!old || newTime > oldTime || JSON.stringify(old) !== JSON.stringify(item)) {
+        changedItems.push(item);
+      }
+    });
+
+    const mergedFullData = stripLargeFields(key, [...otherCompanyItems, ...taggedData]);
+
+    try {
+      localStorage.setItem(key, JSON.stringify(mergedFullData));
+    } catch(err) {
+      if (err.name === 'QuotaExceededError' || err.name === 'NS_ERROR_DOM_QUOTA_REACHED') {
+        if (key === KEYS.tasks && Array.isArray(mergedFullData)) {
+            let emergencyData = mergedFullData.map(t => {
+                if (t && t.status === 'Concluída') {
+                    if (t.fotoComprovacao || (t.anexos && t.anexos.length)) {
+                        const copy = { ...t };
+                        delete copy.fotoComprovacao;
+                        delete copy.anexos;
+                        return copy;
+                    }
+                }
+                return t;
+            });
+            try {
+               localStorage.setItem(key, JSON.stringify(emergencyData));
+               if (window.Toast) window.Toast.info('Memória Otimizada', 'Foi necessário otimizar a memória removendo fotos antigas para concluir esta tarefa.', 5000);
+               syncToSupabase(key, changedItems);
+               return true;
+            } catch(e2) {
+               if (window.Toast) window.Toast.error('Memória Cheia', 'O limite de armazenamento do navegador foi atingido. Apague alguns arquivos do sistema.', 8000);
+               return false;
+            }
+        }
+        if (window.Toast) window.Toast.error('Memória Cheia', 'O limite de armazenamento do navegador foi atingido. Apague alguns arquivos ou use links.', 8000);
+        return false;
+      }
+      throw err;
+    }
+
+    if (changedItems.length > 0 || hasDeletions) {
+      syncToSupabase(key, changedItems);
     }
     return true;
   }
@@ -795,9 +940,29 @@ window.DB = (() => {
     document.body.appendChild(loading);
 
     try {
+      const currentEmp = getCurrentEmpresa();
       const resetAt = new Date().toISOString();
       const userSession = (window.Auth && window.Auth.getSession) ? window.Auth.getSession() : null;
       const userName = userSession ? userSession.nome : 'Administrador';
+
+      if (currentEmp !== 'GEOSOL') {
+        const scopedToClear = [
+          KEYS.equipment, KEYS.tasks, KEYS.parts, KEYS.timesheets, KEYS.replannings,
+          KEYS.restrictions, KEYS.costs, KEYS.lessons, KEYS.notifications, KEYS.solicitacoes,
+          KEYS.manuals, KEYS.manualFolders, KEYS.meetingTasks, KEYS.followupTasks,
+          KEYS.vacations, KEYS.assets, KEYS.actionPlans, KEYS.checklists
+        ];
+        scopedToClear.forEach(col => set(col, []));
+        const wf = get(KEYS.workforce).map(w => ({
+          ...w, equipmentId: '', currentTaskId: null, currentState: 'Ocioso',
+          justificativa: '', currentPauseReason: '', currentActionStartTime: null
+        }));
+        set(KEYS.workforce, wf);
+        if (document.getElementById('_fullwipe_loading')) document.getElementById('_fullwipe_loading').remove();
+        if (window.Toast) window.Toast.success('Dados Zerados', `Todos os dados da empresa ${currentEmp} foram zerados.`);
+        setTimeout(() => window.location.reload(), 1200);
+        return;
+      }
 
       // 1. Obter e higienizar a Mão de Obra para ficarem prontos e livres
       let currentWf = get(KEYS.workforce) || [];
@@ -1480,12 +1645,14 @@ window.DB = (() => {
   // Run on startup to ensure existing data is consistent
   try {
     setTimeout(() => {
-      // Seeding default lessons learned
-      const lessonsList = get(KEYS.lessons);
-      if (!lessonsList || lessonsList.length === 0) {
+      // Seeding default lessons learned (somente para GEOSOL, preservando outras empresas)
+      const allLessons = getRaw(KEYS.lessons);
+      const geosolLessons = allLessons.filter(l => getItemEmpresa(l) === 'GEOSOL');
+      if (geosolLessons.length === 0) {
         const seedLessons = [
           {
             id: 'll-seed-1',
+            empresa: 'GEOSOL',
             disciplina: 'Mecânica',
             equipmentTipo: 'Sondas de Pesquisas',
             problema: 'Vazamento crônico no retentor da bomba de lama principal durante operação sob alta rotação.',
@@ -1496,6 +1663,7 @@ window.DB = (() => {
           },
           {
             id: 'll-seed-2',
+            empresa: 'GEOSOL',
             disciplina: 'Caldeiraria',
             equipmentTipo: 'Sondas Poços',
             problema: 'Desgaste prematuro e empenamento nos braços oscilantes devido a vibração excessiva no terreno rochoso.',
@@ -1505,10 +1673,11 @@ window.DB = (() => {
             createdAt: new Date(Date.now() - 10 * 86400000).toISOString()
           }
         ];
-        set(KEYS.lessons, seedLessons);
+        setRaw(KEYS.lessons, [...allLessons, ...seedLessons]);
       }
 
-      const eqs = get(KEYS.equipment);
+      const eqs = getRaw(KEYS.equipment);
+      const allTasksRaw = getRaw(KEYS.tasks);
       let changed = false;
       eqs.forEach(e => {
         // Seeding default timeline events
@@ -1529,7 +1698,7 @@ window.DB = (() => {
           }
         }
 
-        const allEqTasks = get(KEYS.tasks).filter(t => t.equipmentId === e.id);
+        const allEqTasks = allTasksRaw.filter(t => t.equipmentId === e.id);
         const eqTasks = allEqTasks.filter(t => !t.parentId);
         const total = eqTasks.length;
         let pct = 0;
@@ -1543,17 +1712,17 @@ window.DB = (() => {
         }
       });
       if (changed) {
-        set(KEYS.equipment, eqs);
+        setRaw(KEYS.equipment, eqs);
       }
     }, 1000);
   } catch (e) {
     console.error("Migration error:", e);
   }
 
-  // Seed workforce if missing (for existing clients)
+  // Seed workforce if missing (for GEOSOL clients only, preserving REDE/other companies)
   setTimeout(() => {
     try {
-      let currentWf = workforce.list() || [];
+      let currentWf = getRaw(KEYS.workforce) || [];
       let updatedAny = false;
       
       // Ensure all existing workers have an ID to prevent Supabase sync crashes
@@ -1571,9 +1740,9 @@ window.DB = (() => {
       let seeded = false;
       if (INITIAL_DATA[KEYS.workforce]) {
         INITIAL_DATA[KEYS.workforce].forEach(seed => {
-          if (!currentWf.find(w => w.matricula === seed.matricula)) {
+          if (!currentWf.find(w => w.matricula === seed.matricula && getItemEmpresa(w) === 'GEOSOL')) {
              seed.id = seed.id || window.DB.uid('wf');
-             currentWf.push({ ...seed, currentState: 'Ocioso', currentTaskId: null, currentPauseReason: '', currentActionStartTime: null });
+             currentWf.push({ ...seed, empresa: 'GEOSOL', currentState: 'Ocioso', currentTaskId: null, currentPauseReason: '', currentActionStartTime: null });
              seeded = true;
           }
         });
@@ -1642,7 +1811,8 @@ window.DB = (() => {
 
   return {
     equipment, tasks, parts, workforce, timesheets, replannings, restrictions, costs, lessons, notifications, settings, kpi, solicitacoes, manuals, manualFolders, meetingTasks, followupTasks, vacations, assets, uid, now,
-    initSupabase, forceSyncAll, setGlobalEqFilter, syncToSupabase };
+    getCollection: get, setCollection: set, getCurrentEmpresa,
+    initSupabase, forceSyncAll, setGlobalEqFilter, syncToSupabase, deleteFromSupabase };
   } catch(err) {
     alert('Erro crítico ao inicializar o banco de dados (db.js): ' + err.message + '\n\n' + err.stack);
     return {};

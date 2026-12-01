@@ -872,7 +872,7 @@ function renderShell(session) {
               <img src="logo.png?v=${window.CACHE_VERSION || Date.now()}" style="width:100%;height:100%;object-fit:contain;" alt="GEOSOL" />
             </div>
             <div class="sidebar-brand-text" style="margin-left:12px;">
-              <div class="sidebar-brand-name">DIMAN-BHZ</div>
+              <div class="sidebar-brand-name">${session.empresa === 'REDE' ? 'REDE' : 'DIMAN-BHZ'}</div>
               <div class="sidebar-brand-sub">Menu Principal</div>
             </div>
           </div>
@@ -914,7 +914,10 @@ function renderShell(session) {
               <img src="logo.png?v=${window.CACHE_VERSION || Date.now()}" style="width:100%;height:100%;object-fit:contain;" alt="GEOSOL Logo" />
             </div>
             <div class="topbar-title-wrap">
-              <div style="font-weight:900;font-size:1.2rem;letter-spacing:-0.03em;line-height:1;">DIMAN</div>
+              <div style="font-weight:900;font-size:1.2rem;letter-spacing:-0.03em;line-height:1;display:flex;align-items:center;gap:8px;">
+                <span>${session.empresa === 'REDE' ? 'REDE' : 'DIMAN'}</span>
+                ${session.empresa === 'REDE' ? '<span style="font-size:10px;font-weight:800;background:rgba(124,58,237,0.14);color:#7C3AED;border:1px solid rgba(124,58,237,0.3);padding:2px 7px;border-radius:999px;letter-spacing:0.06em;">AMBIENTE REDE</span>' : ''}
+              </div>
               <div style="font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.1em;margin-top:2px;">Sistema inteligente da manutenção</div>
             </div>
             
@@ -1096,7 +1099,7 @@ function showUserMenu() {
   if (!session) return;
   confirmDialog(
     `${session.nome}`,
-    `Matrícula: ${session.matricula} | Perfil: ${session.perfil}<br><br>Deseja sair do sistema?`,
+    `Matrícula: ${session.matricula} | Empresa: ${session.empresa || 'GEOSOL'} | Perfil: ${session.perfil}<br><br>Deseja sair do sistema?`,
     () => { Auth.logout(); location.reload(); },
     false
   );

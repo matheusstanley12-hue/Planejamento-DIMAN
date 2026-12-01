@@ -1239,8 +1239,12 @@ window.EquipmentModule = (() => {
           }
         });
         if (wfChanged) {
-          localStorage.setItem('diman_workforce', JSON.stringify(allWf));
-          if (window.DB && window.DB.syncToSupabase) window.DB.syncToSupabase('diman_workforce', allWf);
+          if (window.DB && window.DB.setCollection) {
+            window.DB.setCollection('diman_workforce', allWf);
+          } else {
+            localStorage.setItem('diman_workforce', JSON.stringify(allWf));
+            if (window.DB && window.DB.syncToSupabase) window.DB.syncToSupabase('diman_workforce', allWf);
+          }
         }
       }
     } catch(wfSyncErr) {

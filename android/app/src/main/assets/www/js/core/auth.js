@@ -117,6 +117,22 @@ window.Auth = (() => {
     return n1.length > 0 && n1 === n2;
   }
 
+  function resolveUserEmpresa(u) {
+    if (!u) return 'GEOSOL';
+    if (matchMatricula(u.matricula, '002701')) return 'REDE';
+    if (u.empresa && String(u.empresa).trim()) return String(u.empresa).trim().toUpperCase();
+    if (u.email && String(u.email).toLowerCase().includes('@redeengenharia')) return 'REDE';
+    return 'GEOSOL';
+  }
+
+  function getEmpresa() {
+    try {
+      const s = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
+      if (s) return resolveUserEmpresa(s);
+    } catch (e) {}
+    return 'GEOSOL';
+  }
+
   function getUsers() {
     const data = localStorage.getItem(USERS_KEY);
     let users = data ? JSON.parse(data) : [];
@@ -161,6 +177,7 @@ window.Auth = (() => {
         u.cargo = 'Desenvolvedor do Sistema';
         u.isPro = true;
       }
+      u.empresa = resolveUserEmpresa(u);
     });
     return finalUsers;
   }
@@ -213,6 +230,7 @@ window.Auth = (() => {
         cargo: 'Desenvolvedor do Sistema',
         disciplina: 'TI',
         perfil: 'Desenvolvedor',
+        empresa: 'GEOSOL',
         senhaHash: hashed,
         senhaInicial: false,
         status: 'Ativo',
@@ -298,6 +316,8 @@ window.Auth = (() => {
       userId: user.id,
       matricula: user.matricula,
       nome: user.nome,
+      email: user.email || '',
+      empresa: resolveUserEmpresa(user),
       perfil: user.perfil,
       disciplina: user.disciplina,
       permissions: user.permissions || getPermissionsForProfile(user.perfil),
@@ -370,10 +390,21 @@ window.Auth = (() => {
       // Validação em tempo real: se o usuário foi deletado ou inativado, derruba a sessão
       const users = getUsers();
       if (users.length > 0) {
-        const user = users.find(u => u.matricula === s.matricula);
+        const user = users.find(u => matchMatricula(u.matricula, s.matricula));
         if (!user || user.status === 'Inativo') {
           sessionStorage.removeItem(SESSION_KEY);
           return null;
+        }
+        const resolvedEmp = resolveUserEmpresa(user);
+        if (s.empresa !== resolvedEmp) {
+          s.empresa = resolvedEmp;
+          sessionStorage.setItem(SESSION_KEY, JSON.stringify(s));
+        }
+      } else {
+        const resolvedEmp = resolveUserEmpresa(s);
+        if (s.empresa !== resolvedEmp) {
+          s.empresa = resolvedEmp;
+          sessionStorage.setItem(SESSION_KEY, JSON.stringify(s));
         }
       }
       
@@ -424,6 +455,12 @@ window.Auth = (() => {
     }
     const hashed = await hashPassword(data.senhaInicial || '123456');
     const norm = normalizeMatricula(cleanMat) || cleanMat;
+    const currentEmp = getEmpresa();
+    const targetEmpresa = resolveUserEmpresa({
+      matricula: cleanMat,
+      email: data.email || '',
+      empresa: data.empresa ? String(data.empresa).trim().toUpperCase() : (currentEmp !== 'GEOSOL' ? currentEmp : 'GEOSOL')
+    });
     const user = {
       id: 'u-' + norm,
       matricula: cleanMat,
@@ -433,6 +470,7 @@ window.Auth = (() => {
       cargo: data.cargo || '',
       disciplina: data.disciplina || '',
       perfil: data.perfil || 'Executante',
+      empresa: targetEmpresa,
       senhaHash: hashed,
       senhaInicial: true,
       status: data.status || 'Ativo',
@@ -452,6 +490,8 @@ window.Auth = (() => {
     if (idx === -1) return false;
     const old = { ...users[idx] };
     Object.assign(users[idx], data);
+    users[idx].empresa = resolveUserEmpresa(users[idx]);
+    users[idx].updatedAt = new Date().toISOString();
     saveUsers(users);
     addAuditLog('UPDATE_USER', `Usuário ${users[idx].nome} atualizado`, { before: old, after: users[idx] });
     return true;
@@ -480,7 +520,12 @@ window.Auth = (() => {
   }
 
   function listUsers() {
-    return getUsers().filter(u => (!matchMatricula(u.matricula, '013429') && !matchMatricula(u.matricula, '13429')) || getSession()?.isPro || getSession()?.perfil === 'Desenvolvedor');
+    const currentEmp = getEmpresa();
+    const s = getSession();
+    return getUsers().filter(u => {
+      if (currentEmp !== 'GEOSOL' && resolveUserEmpresa(u) !== currentEmp) return false;
+      return (!matchMatricula(u.matricula, '013429') && !matchMatricula(u.matricula, '13429')) || s?.isPro || s?.perfil === 'Desenvolvedor';
+    });
   }
 
   function addAuditLog(action, description, changes) {
@@ -492,6 +537,7 @@ window.Auth = (() => {
         action,
         description,
         changes,
+        empresa: session ? resolveUserEmpresa(session) : 'GEOSOL',
         user: session ? { id: session.userId, nome: session.nome, matricula: session.matricula } : null,
         timestamp: new Date().toISOString()
       });
@@ -504,7 +550,9 @@ window.Auth = (() => {
   }
 
   function getAuditLogs(filters = {}) {
+    const currentEmp = getEmpresa();
     let logs = JSON.parse(localStorage.getItem(AUDIT_KEY) || '[]');
+    logs = logs.filter(l => (l.empresa || 'GEOSOL') === currentEmp);
     if (filters.action) logs = logs.filter(l => l.action === filters.action);
     if (filters.user)   logs = logs.filter(l => l.user?.matricula === filters.user);
     if (filters.from)   logs = logs.filter(l => l.timestamp >= filters.from);
@@ -515,6 +563,7 @@ window.Auth = (() => {
   return {
     init: initSuperAdmin,
     login, logout, getSession, isLoggedIn, hasPermission,
+    getEmpresa, resolveUserEmpresa,
     changePassword, createUser, updateUser, deleteUser, listUsers,
     addAuditLog, getAuditLogs,
     getPermissionsForProfile, getAllPermissions, hashPassword

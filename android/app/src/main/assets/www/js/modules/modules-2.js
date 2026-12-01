@@ -1082,13 +1082,19 @@ window.WorkforceModule = (() => {
     window.uiConfirm('ATENÇÃO: Você está prestes a ZERAR o banco de horas. Todos os apontamentos serão excluídos e as horas das tarefas voltarão para 0. Os funcionários voltarão para Ocioso. As tarefas Concluídas permanecerão Concluídas. Deseja continuar?', (res) => {
       if (!res) return;
       
-      // 1. Clear timesheets
-      localStorage.setItem('diman_timesheets', '[]');
-      if (window.DB && DB.syncToSupabase) DB.syncToSupabase('diman_timesheets', []);
+      // 1. Clear timesheets (somente empresa atual)
+      if (window.DB && DB.setCollection) {
+        DB.setCollection('diman_timesheets', []);
+      } else {
+        localStorage.setItem('diman_timesheets', '[]');
+        if (window.DB && DB.syncToSupabase) DB.syncToSupabase('diman_timesheets', []);
+      }
 
-      // 2. Reset horasRealizadas for all tasks
-      let tasks = [];
-      try { tasks = JSON.parse(localStorage.getItem('diman_tasks') || '[]'); } catch(e){}
+      // 2. Reset horasRealizadas for all tasks (somente empresa atual)
+      let tasks = (window.DB && DB.getCollection) ? DB.getCollection('diman_tasks') : [];
+      if (!tasks.length && !(window.DB && DB.getCollection)) {
+        try { tasks = JSON.parse(localStorage.getItem('diman_tasks') || '[]'); } catch(e){}
+      }
       tasks = tasks.map(t => {
         t.horasRealizadas = 0;
         t.dataUltimaPausa = null;
@@ -1096,20 +1102,30 @@ window.WorkforceModule = (() => {
         t.tempoTotalPausas = 0;
         return t;
       });
-      localStorage.setItem('diman_tasks', JSON.stringify(tasks));
-      if (window.DB && DB.syncToSupabase) DB.syncToSupabase('diman_tasks', tasks);
+      if (window.DB && DB.setCollection) {
+        DB.setCollection('diman_tasks', tasks);
+      } else {
+        localStorage.setItem('diman_tasks', JSON.stringify(tasks));
+        if (window.DB && DB.syncToSupabase) DB.syncToSupabase('diman_tasks', tasks);
+      }
 
-      // 3. Reset workforce states
-      let workers = [];
-      try { workers = JSON.parse(localStorage.getItem('diman_workforce') || '[]'); } catch(e){}
+      // 3. Reset workforce states (somente empresa atual)
+      let workers = (window.DB && DB.getCollection) ? DB.getCollection('diman_workforce') : [];
+      if (!workers.length && !(window.DB && DB.getCollection)) {
+        try { workers = JSON.parse(localStorage.getItem('diman_workforce') || '[]'); } catch(e){}
+      }
       workers = workers.map(w => {
         w.currentState = 'Ocioso';
         w.currentTaskId = null;
         w.lastActionTime = null;
         return w;
       });
-      localStorage.setItem('diman_workforce', JSON.stringify(workers));
-      if (window.DB && DB.syncToSupabase) DB.syncToSupabase('diman_workforce', workers);
+      if (window.DB && DB.setCollection) {
+        DB.setCollection('diman_workforce', workers);
+      } else {
+        localStorage.setItem('diman_workforce', JSON.stringify(workers));
+        if (window.DB && DB.syncToSupabase) DB.syncToSupabase('diman_workforce', workers);
+      }
 
       window.Toast.success('Horas Zeradas', 'Todos os apontamentos e tempos foram resetados com sucesso.');
       setTimeout(() => { window.location.reload(); }, 1500);

@@ -665,6 +665,7 @@ function renderShell(session) {
     { route:'tasks',      label:'Tarefas',               icon:'clipboard-list', perm:'tasks',       section:'PLANEJAMENTO' },
     { route:'services',   label:'Solicitação de Serviço', icon:'clipboard-document-check', perm:'dashboard', section:'' },
     { route:'equipment',  label:'Equipamentos',          icon:'wrench-screwdriver', perm:'equipment', section:'' },
+    { route:'assets',     label:'Bens',                  icon:'cog-6-tooth',        perm:'equipment', section:'' },
     { route:'released',   label:'Equip. Liberados',      icon:'check-circle',   perm:'dashboard',   section:'' },
     { route:'parts',      label:'Falta de Peças',        icon:'cube',           perm:'parts',       section:'' },
     { route:'planning',   label:'Planejamento',          icon:'calendar',       perm:'planning',    section:'' },
@@ -746,15 +747,27 @@ function renderShell(session) {
     const perfil = session.perfil || '';
     
     // STRICT RULE: Only Executante can see worker- routes
-    const workerRoutes = ['worker-panel', 'worker-parts', 'worker-services', 'worker-manuals'];
+    const workerRoutes = ['worker-panel', 'worker-parts', 'worker-services', 'worker-manuals', 'qrview'];
     if (workerRoutes.includes(route)) {
       if (perfil !== 'Executante') return false;
     }
-
-    if (perfil === 'Desenvolvedor' || perfil === 'Desenvolvedor' || perfil === 'Gerente') return true;
+    
+    if (session.isPro) return true;
+    
+    if (perfil === 'Desenvolvedor' || perfil === 'Gerente') {
+      if (route === 'assets') return false;
+      return true;
+    }
+    
     const allowed = roleAccess[perfil];
     if (!allowed) return false;
-    if (allowed.includes('*')) return true;
+    if (allowed.includes('*')) {
+      if (route === 'assets') return false;
+      return true;
+    }
+    
+    if (route === 'assets') return false;
+    
     return allowed.includes(route);
   };
 
@@ -859,7 +872,7 @@ function renderShell(session) {
               <img src="logo.png?v=${window.CACHE_VERSION || Date.now()}" style="width:100%;height:100%;object-fit:contain;" alt="GEOSOL" />
             </div>
             <div class="sidebar-brand-text" style="margin-left:12px;">
-              <div class="sidebar-brand-name">DIMAN-BHZ</div>
+              <div class="sidebar-brand-name">${session.empresa === 'REDE' ? 'REDE' : 'DIMAN-BHZ'}</div>
               <div class="sidebar-brand-sub">Menu Principal</div>
             </div>
           </div>
@@ -901,7 +914,10 @@ function renderShell(session) {
               <img src="logo.png?v=${window.CACHE_VERSION || Date.now()}" style="width:100%;height:100%;object-fit:contain;" alt="GEOSOL Logo" />
             </div>
             <div class="topbar-title-wrap">
-              <div style="font-weight:900;font-size:1.2rem;letter-spacing:-0.03em;line-height:1;">DIMAN</div>
+              <div style="font-weight:900;font-size:1.2rem;letter-spacing:-0.03em;line-height:1;display:flex;align-items:center;gap:8px;">
+                <span>${session.empresa === 'REDE' ? 'REDE' : 'DIMAN'}</span>
+                ${session.empresa === 'REDE' ? '<span style="font-size:10px;font-weight:800;background:rgba(124,58,237,0.14);color:#7C3AED;border:1px solid rgba(124,58,237,0.3);padding:2px 7px;border-radius:999px;letter-spacing:0.06em;">AMBIENTE REDE</span>' : ''}
+              </div>
               <div style="font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.1em;margin-top:2px;">Sistema inteligente da manutenção</div>
             </div>
             
@@ -995,6 +1011,7 @@ function renderShell(session) {
   }
   // Removido fallback antigo do dashboard
   if (typeof EquipmentModule !== 'undefined') Router.register('equipment', () => EquipmentModule.render());
+  if (typeof AssetsModule !== 'undefined') Router.register('assets', () => AssetsModule.render());
   if (typeof ReleasedModule !== 'undefined') Router.register('equipment-released', () => ReleasedModule.render());
   if (typeof TasksModule !== 'undefined') Router.register('tasks', () => TasksModule.render());
   if (typeof TasksOngoingModule !== 'undefined') Router.register('tasks-ongoing', () => TasksOngoingModule.render());
@@ -1082,7 +1099,7 @@ function showUserMenu() {
   if (!session) return;
   confirmDialog(
     `${session.nome}`,
-    `Matrícula: ${session.matricula} | Perfil: ${session.perfil}<br><br>Deseja sair do sistema?`,
+    `Matrícula: ${session.matricula} | Empresa: ${session.empresa || 'GEOSOL'} | Perfil: ${session.perfil}<br><br>Deseja sair do sistema?`,
     () => { Auth.logout(); location.reload(); },
     false
   );

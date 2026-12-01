@@ -1549,6 +1549,11 @@ window.MeetingMode = (() => {
     };
 
 
+    const currentEmp = (window.Auth && typeof window.Auth.getEmpresa === 'function') ? window.Auth.getEmpresa() : 'GEOSOL';
+    const brandTitle = currentEmp === 'REDE' ? 'Manutenção REDE' : 'Manutenção DIMAN-BHZ';
+    const brandShop = currentEmp === 'REDE' ? 'Oficina REDE' : 'Oficina DIMAN-BHZ';
+    const brandFooter = currentEmp === 'REDE' ? 'PLANEJAMENTO REDE — Gestão Industrial' : 'PLANEJAMENTO DIMAN-BHZ — Gestão Industrial';
+
     overlay.innerHTML = `
       <style>
         @keyframes tvProgressFill {
@@ -1585,7 +1590,7 @@ window.MeetingMode = (() => {
         <div style="display:flex;align-items:center;gap:16px;">
           <div style="width:36px;height:36px;background:rgba(21,101,192,.8);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;">📺</div>
           <div>
-            <div style="font-size:1.1rem;font-weight:900;color:white;letter-spacing:-.02em">Manutenção DIMAN-BHZ</div>
+            <div style="font-size:1.1rem;font-weight:900;color:white;letter-spacing:-.02em">${brandTitle}</div>
             <div style="font-size:.65rem;color:#8EACC8;text-transform:uppercase;letter-spacing:.1em;display:flex;align-items:center;gap:8px;">
               Acompanhamento Mensal de Equipamentos e Produtividade
               <input type="month" value="${currentMonth}" onchange="MeetingMode.activate(this.value)" style="background:rgba(30,136,229,.2); border:1px solid rgba(30,136,229,.4); color:white; border-radius:4px; padding:2px 6px; font-family:inherit; outline:none; font-weight:700; cursor:pointer; font-size:.7rem;">
@@ -1612,7 +1617,7 @@ window.MeetingMode = (() => {
               <span>⚙️ Em Manutenção</span>
               <span style="font-size:0.78rem;background:rgba(30,136,229,0.25);color:#90CAF9;border:1px solid rgba(30,136,229,0.45);padding:1px 8px;border-radius:10px;font-weight:700;">${eqMaintenance.length}</span>
             </h2>
-            <span style="font-size:0.7rem;color:#8EACC8;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;">Oficina DIMAN-BHZ</span>
+            <span style="font-size:0.7rem;color:#8EACC8;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;">${brandShop}</span>
           </div>
           <div id="tv-maint-grid" style="flex:1;overflow-y:auto;padding:12px;display:grid;grid-template-columns:repeat(auto-fill, minmax(310px, 1fr));gap:10px;align-content:start;">
             ${eqMaintenance.length > 0 ? eqMaintenance.sort((a,b) => {
@@ -1805,7 +1810,7 @@ window.MeetingMode = (() => {
 
       <!-- Bottom bar -->
       <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 24px;background:#0A1929;border-top:1px solid rgba(30,136,229,.2);font-size:.65rem;color:#546E7A;">
-        <span>PLANEJAMENTO DIMAN-BHZ — Gestão Industrial</span>
+        <span>${brandFooter}</span>
         <span id="meeting-update-info"></span>
         <span>F11 para tela cheia</span>
       </div>
@@ -2629,6 +2634,13 @@ window.UsersModule = (() => {
     setTimeout(() => {
       if(!document.getElementById('modal-user-form')) {
         const perfis = ['Desenvolvedor', 'Gerente', 'Coordenador', 'Encarregado', 'Planejador', 'Planejador compras', 'Executante'];
+        const currentEmp = (window.Auth && typeof window.Auth.getEmpresa === 'function') ? window.Auth.getEmpresa() : 'GEOSOL';
+        const empresaFieldHtml = currentEmp === 'GEOSOL'
+          ? `<div class="form-group"><label>Empresa *</label><select id="nu-empresa"><option value="GEOSOL">GEOSOL</option><option value="REDE">REDE</option></select></div>`
+          : `<div class="form-group"><label>Empresa</label><input type="text" id="nu-empresa" value="${currentEmp}" readonly style="background:var(--bg-base);color:var(--text-muted);" /></div>`;
+        const editEmpresaFieldHtml = currentEmp === 'GEOSOL'
+          ? `<div class="form-group"><label>Empresa *</label><select id="eu-empresa"><option value="GEOSOL">GEOSOL</option><option value="REDE">REDE</option></select></div>`
+          : `<div class="form-group"><label>Empresa</label><input type="text" id="eu-empresa" value="${currentEmp}" readonly style="background:var(--bg-base);color:var(--text-muted);" /></div>`;
         const modalHtml = `
           <div class="modal-overlay" id="modal-user-form">
             <div class="modal">
@@ -2641,6 +2653,7 @@ window.UsersModule = (() => {
                   <div class="form-group"><label>Matrícula *</label><input type="text" id="nu-mat" placeholder="Ex: 012345" /></div>
                   <div class="form-group"><label>Nome *</label><input type="text" id="nu-nome" placeholder="Nome Completo" /></div>
                   <div class="form-group"><label>Email</label><input type="email" id="nu-email" placeholder="email@exemplo.com" /></div>
+                  ${empresaFieldHtml}
                   <div class="form-group"><label>Perfil de Acesso *</label><select id="nu-perfil">${perfis.map(p=>`<option>${p}</option>`).join('')}</select></div>
                   <div class="form-group"><label>Setor / Disciplina</label><select id="nu-disciplina"><option value="">Nenhum</option><option value="Usinagem">Usinagem</option><option value="Mecânica">Mecânica</option><option value="Caldeiraria">Caldeiraria</option><option value="Elétrica">Elétrica</option><option value="Retrabalho">Retrabalho</option><option value="Teste">Teste</option><option value="Subconjunto">Subconjunto</option><option value="Pintura">Pintura</option><option value="Lavador">Lavador</option></select></div>
                   <div class="form-group"><label>Senha Temporária</label><input type="text" id="nu-senha" value="Gerada automaticamente ao salvar" readonly style="background:var(--bg-base);color:var(--text-muted);font-style:italic;" /></div>
@@ -2664,6 +2677,7 @@ window.UsersModule = (() => {
                 <div style="display:flex;flex-direction:column;gap:var(--space-3);">
                   <input type="hidden" id="eu-id" />
                   <div class="form-group"><label>Nome do Usuário *</label><input type="text" id="eu-nome" /></div>
+                  ${editEmpresaFieldHtml}
                   <div class="form-group"><label>Nível / Perfil de Acesso *</label><select id="eu-perfil">${perfis.map(p=>`<option>${p}</option>`).join('')}</select></div>
                   <div class="form-group"><label>Setor / Disciplina</label><select id="eu-disciplina"><option value="">Nenhum</option><option value="Usinagem">Usinagem</option><option value="Mecânica">Mecânica</option><option value="Caldeiraria">Caldeiraria</option><option value="Elétrica">Elétrica</option><option value="Retrabalho">Retrabalho</option><option value="Teste">Teste</option><option value="Subconjunto">Subconjunto</option><option value="Pintura">Pintura</option><option value="Lavador">Lavador</option></select></div>
                 </div>
@@ -2702,7 +2716,7 @@ window.UsersModule = (() => {
               }
               return groupHeader + `<tr onclick="document.querySelectorAll('.selected-row').forEach(el=>el.classList.remove('selected-row')); this.classList.add('selected-row');">
                 <td style="font-family:var(--font-mono)">${u.matricula}</td>
-                <td><div style="display:flex;align-items:center;gap:var(--space-2)"><div class="avatar avatar-sm">${avatarInitials(u.nome)}</div>${u.nome}</div></td>
+                <td><div style="display:flex;align-items:center;gap:var(--space-2)"><div class="avatar avatar-sm">${avatarInitials(u.nome)}</div><span>${u.nome}</span>${(u.empresa && u.empresa !== 'GEOSOL') ? `<span class="badge" style="background:rgba(139,92,246,0.15);color:#7C3AED;border:1px solid rgba(139,92,246,0.3);font-size:10px;padding:2px 7px;">${u.empresa}</span>` : ''}</div></td>
                 <td><span class="badge badge-primary">${u.perfil}</span></td>
                 <td>${u.disciplina ? `<span class="badge badge-ghost" style="color:var(--text-secondary)">${u.disciplina}</span>` : '—'}</td>
                 <td>${statusBadge(u.status||'Ativo')}</td>
@@ -2733,6 +2747,7 @@ window.UsersModule = (() => {
     const matricula = document.getElementById('nu-mat').value.trim();
     const nome = document.getElementById('nu-nome').value.trim();
     const email = document.getElementById('nu-email').value.trim();
+    const empresa = document.getElementById('nu-empresa') ? document.getElementById('nu-empresa').value.trim() : '';
     const perfil = document.getElementById('nu-perfil').value;
     const disciplina = document.getElementById('nu-disciplina').value;
     
@@ -2746,6 +2761,7 @@ window.UsersModule = (() => {
       matricula,
       nome,
       email,
+      empresa,
       perfil,
       disciplina,
       senhaInicial: randomPassword
@@ -2843,15 +2859,10 @@ window.UsersModule = (() => {
       idsToDelete.forEach(delId => {
         if (window.Auth && window.Auth.deleteUser) {
           window.Auth.deleteUser(delId);
+        } else if (window.DB && window.DB.deleteFromSupabase) {
+          window.DB.deleteFromSupabase('diman_users', delId);
         }
-        if (window.DB && window.DB.deleteFromSupabase) window.DB.deleteFromSupabase('diman_users', delId);
       });
-
-      // Fallback
-      users = JSON.parse(localStorage.getItem('diman_users')||'[]');
-      users = users.filter(u => !idsToDelete.includes(u.id));
-      localStorage.setItem('diman_users', JSON.stringify(users));
-      if (window.DB && DB.syncToSupabase) DB.syncToSupabase('diman_users', users);
       
       Toast && Toast.success('Sucesso', 'Usuário excluído.');
       Router.navigate('users', { force: true });
@@ -2871,6 +2882,9 @@ window.UsersModule = (() => {
     
     document.getElementById('eu-id').value = user.id;
     document.getElementById('eu-nome').value = user.nome;
+    if (document.getElementById('eu-empresa')) {
+      document.getElementById('eu-empresa').value = user.empresa || 'GEOSOL';
+    }
     document.getElementById('eu-perfil').value = user.perfil;
     document.getElementById('eu-disciplina').value = user.disciplina || '';
     
@@ -2880,22 +2894,17 @@ window.UsersModule = (() => {
   function saveEditUser() {
     const id = document.getElementById('eu-id').value;
     const newNome = document.getElementById('eu-nome').value.trim();
+    const newEmpresa = document.getElementById('eu-empresa') ? document.getElementById('eu-empresa').value.trim() : '';
     const newPerfil = document.getElementById('eu-perfil').value;
     const newDisciplina = document.getElementById('eu-disciplina').value;
     
     if(!id || !newPerfil || !newNome) return;
     
-    let users = window.Auth ? window.Auth.listUsers() : JSON.parse(localStorage.getItem('diman_users')||'[]');
-    const userIndex = users.findIndex(u => u.id === id);
-    if(userIndex === -1) return;
-    
-    users[userIndex].nome = newNome;
-    users[userIndex].perfil = newPerfil;
-    users[userIndex].disciplina = newDisciplina;
-    users[userIndex].updatedAt = new Date().toISOString();
-    
-    localStorage.setItem('diman_users', JSON.stringify(users));
-    if (window.DB && DB.syncToSupabase) DB.syncToSupabase('diman_users', users);
+    if (window.Auth && window.Auth.updateUser) {
+      const updates = { nome: newNome, perfil: newPerfil, disciplina: newDisciplina };
+      if (newEmpresa) updates.empresa = newEmpresa;
+      window.Auth.updateUser(id, updates);
+    }
     
     Toast && Toast.success('Sucesso', 'Usuário atualizado com sucesso.');
     closeModal('modal-edit-user');
@@ -2910,16 +2919,10 @@ window.UsersModule = (() => {
     }
     window.uiConfirm('Tem certeza que deseja resetar a senha deste usuário para 123456?', (res) => {
       if (!res) return;
-      let users = window.Auth ? window.Auth.listUsers() : JSON.parse(localStorage.getItem('diman_users')||'[]');
-      const userIndex = users.findIndex(u => u.id === id);
-      if(userIndex === -1) return;
-      
       Auth.hashPassword('123456').then(hash => {
-        users[userIndex].senhaHash = hash;
-        users[userIndex].senhaInicial = true;
-        users[userIndex].updatedAt = new Date().toISOString();
-        localStorage.setItem('diman_users', JSON.stringify(users));
-        if (window.DB && DB.syncToSupabase) DB.syncToSupabase('diman_users', users);
+        if (window.Auth && window.Auth.updateUser) {
+          window.Auth.updateUser(id, { senhaHash: hash, senhaInicial: true });
+        }
         Toast && Toast.success('Sucesso', 'Senha resetada para 123456.');
       });
     });
@@ -2934,10 +2937,15 @@ window.ActionPlanModule = (() => {
   const STORAGE_KEY = 'diman_action_plans';
 
   function getPlans() {
+    if (window.DB && window.DB.getCollection) return window.DB.getCollection(STORAGE_KEY) || [];
     try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
     catch { return []; }
   }
   function savePlans(plans) {
+    if (window.DB && window.DB.setCollection) {
+      window.DB.setCollection(STORAGE_KEY, plans);
+      return;
+    }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(plans));
     if (window.DB && window.DB.syncToSupabase) window.DB.syncToSupabase(STORAGE_KEY, plans);
   }
