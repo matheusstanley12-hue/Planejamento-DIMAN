@@ -1550,9 +1550,58 @@ window.MeetingMode = (() => {
 
 
     const currentEmp = (window.Auth && typeof window.Auth.getEmpresa === 'function') ? window.Auth.getEmpresa() : 'GEOSOL';
-    const brandTitle = currentEmp === 'REDE' ? 'Manutenção REDE' : 'Manutenção DIMAN-BHZ';
-    const brandShop = currentEmp === 'REDE' ? 'Oficina REDE' : 'Oficina DIMAN-BHZ';
-    const brandFooter = currentEmp === 'REDE' ? 'PLANEJAMENTO REDE — Gestão Industrial' : 'PLANEJAMENTO DIMAN-BHZ — Gestão Industrial';
+    const isRede = currentEmp === 'REDE';
+    const brandTitle = isRede ? 'Manutenção REDE' : 'Manutenção DIMAN-BHZ';
+    const brandShop = isRede ? 'Oficina REDE' : 'Oficina DIMAN-BHZ';
+    const brandFooter = isRede ? 'PLANEJAMENTO REDE — Gestão Industrial' : 'PLANEJAMENTO DIMAN-BHZ — Gestão Industrial';
+
+    const tickerItemsHtml = `
+              <div style="display:inline-flex;align-items:center;margin-right:60px;gap:8px;font-size:0.95rem;font-weight:700;white-space:nowrap;flex-shrink:0;">
+                <span style="font-size:1.15rem;">🚨</span>
+                <span style="color:#EF4444;font-weight:900;letter-spacing:0.02em;">RAMAL DE EMERGÊNCIA:</span>
+                <span style="background:rgba(239,68,68,0.25);color:#FCA5A5;border:1px solid rgba(239,68,68,0.5);padding:3px 12px;border-radius:4px;font-weight:900;font-size:1.1rem;letter-spacing:0.05em;">241</span>
+              </div>
+              ${isRede ? `
+              <div style="display:inline-flex;align-items:center;margin-right:60px;gap:8px;font-size:0.95rem;font-weight:700;white-space:nowrap;flex-shrink:0;">
+                <span style="font-size:1.15rem;">🟢</span>
+                <span style="color:#34D399;font-weight:900;letter-spacing:0.02em;">INÍCIO DO EXPEDIENTE:</span>
+                <span style="color:white;font-weight:800;background:rgba(52,211,153,0.18);border:1px solid rgba(52,211,153,0.4);padding:2px 8px;border-radius:4px;">07:00</span>
+              </div>` : ''}
+              <div style="display:inline-flex;align-items:center;margin-right:40px;gap:8px;font-size:0.95rem;font-weight:700;white-space:nowrap;flex-shrink:0;">
+                <span style="font-size:1.15rem;">⏰</span>
+                <span style="color:#38BDF8;font-weight:900;letter-spacing:0.04em;background:rgba(56,189,248,0.18);border:1px solid rgba(56,189,248,0.4);padding:3px 10px;border-radius:4px;">HORÁRIOS DE PAUSAS:</span>
+              </div>
+              <div style="display:inline-flex;align-items:center;margin-right:60px;gap:8px;font-size:0.95rem;font-weight:700;white-space:nowrap;flex-shrink:0;">
+                <span style="font-size:1.15rem;">☕</span>
+                <span style="color:#FBBF24;font-weight:900;letter-spacing:0.02em;">CAFÉ DA MANHÃ:</span>
+                <span style="color:white;font-weight:800;background:rgba(251,191,36,0.15);border:1px solid rgba(251,191,36,0.3);padding:2px 8px;border-radius:4px;">${isRede ? '07:00 às 07:10' : '07:45 às 08:00'}</span>
+              </div>
+              <div style="display:inline-flex;align-items:center;margin-right:60px;gap:8px;font-size:0.95rem;font-weight:700;white-space:nowrap;flex-shrink:0;">
+                <span style="font-size:1.15rem;">🍽️</span>
+                <span style="color:#F59E0B;font-weight:900;letter-spacing:0.02em;">HORÁRIO DE ALMOÇO:</span>
+                <span style="color:white;font-weight:800;background:rgba(245,158,11,0.15);border:1px solid rgba(245,158,11,0.3);padding:2px 8px;border-radius:4px;">12:00 às 13:00</span>
+              </div>
+              <div style="display:inline-flex;align-items:center;margin-right:60px;gap:8px;font-size:0.95rem;font-weight:700;white-space:nowrap;flex-shrink:0;">
+                <span style="font-size:1.15rem;">☕</span>
+                <span style="color:#FB923C;font-weight:900;letter-spacing:0.02em;">CAFÉ DA TARDE:</span>
+                <span style="color:white;font-weight:800;background:rgba(251,146,60,0.15);border:1px solid rgba(251,146,60,0.3);padding:2px 8px;border-radius:4px;">15:30 às 15:40</span>
+              </div>
+              <div style="display:inline-flex;align-items:center;margin-right:60px;gap:8px;font-size:0.95rem;font-weight:700;white-space:nowrap;flex-shrink:0;">
+                <span style="font-size:1.15rem;">🏁</span>
+                <span style="color:#A78BFA;font-weight:900;letter-spacing:0.02em;">FIM DO EXPEDIENTE:</span>
+                <span style="color:white;font-weight:800;background:rgba(167,139,250,0.18);border:1px solid rgba(167,139,250,0.4);padding:2px 8px;border-radius:4px;">${isRede ? '17:00' : '17:42'}</span>
+              </div>
+              <div style="display:inline-flex;align-items:center;margin-right:60px;gap:8px;font-size:0.95rem;font-weight:700;white-space:nowrap;flex-shrink:0;">
+                <span style="font-size:1.15rem;">🦺</span>
+                <span style="color:#38BDF8;font-weight:900;letter-spacing:0.02em;">UTILIZE O SEU EPI:</span>
+                <span style="color:#F8FAFC;font-style:italic;">"Utilize sempre todos os EPIs obrigatórios! A sua segurança e a sua vida vêm em primeiro lugar!"</span>
+              </div>
+              <div style="display:inline-flex;align-items:center;margin-right:60px;gap:8px;font-size:0.95rem;font-weight:700;white-space:nowrap;flex-shrink:0;">
+                <span style="font-size:1.15rem;">🛡️</span>
+                <span style="color:#10B981;font-weight:900;letter-spacing:0.02em;">SUA FAMÍLIA TE ESPERA:</span>
+                <span style="color:#F8FAFC;font-style:italic;">"Nenhum trabalho é tão urgente que não possa ser feito com total segurança!"</span>
+              </div>
+    `;
 
     overlay.innerHTML = `
       <style>
@@ -1638,11 +1687,16 @@ window.MeetingMode = (() => {
             }).map(e => {
               const isSemVerba = (e.etapaAtual && (e.etapaAtual.toLowerCase().includes('verba') || e.etapaAtual.toLowerCase().includes('sem verba'))) ||
                                  (e.status && (e.status.toLowerCase().includes('verba') || e.status.toLowerCase().includes('sem verba')));
+              const isFaltaPecas = (e.etapaAtual && (e.etapaAtual.toLowerCase().includes('falta de peça') || e.etapaAtual.toLowerCase().includes('falta de peca'))) ||
+                                   (e.status && (e.status.toLowerCase().includes('falta de peça') || e.status.toLowerCase().includes('falta de peca')));
+              const isRedAlert = isSemVerba || isFaltaPecas;
               
               const isReplanned = e.replanning && e.replanning.length > 0;
               let prazoStr = '';
               if (isSemVerba) {
                 prazoStr = `<span style="color:#EF4444;font-weight:900;background:rgba(239,68,68,0.18);border:1px solid rgba(239,68,68,0.4);padding:2px 8px;border-radius:4px;font-size:0.8rem;letter-spacing:0.03em;text-transform:uppercase;">Sem verba</span>`;
+              } else if (isFaltaPecas) {
+                prazoStr = `<span style="color:#EF4444;font-weight:900;background:rgba(239,68,68,0.18);border:1px solid rgba(239,68,68,0.4);padding:2px 8px;border-radius:4px;font-size:0.75rem;letter-spacing:0.03em;text-transform:uppercase;">Falta de Peças</span>`;
               } else if (isReplanned) {
                 const dataOriginal = e.dataLiberacaoPlanejada ? formatDate(e.dataLiberacaoPlanejada) : 'Em definição';
                 const dataNova = formatDate(e.replanning[e.replanning.length - 1].novaData);
@@ -1651,9 +1705,9 @@ window.MeetingMode = (() => {
                 prazoStr = e.dataLiberacaoPlanejada ? `<span style="color:#93C5FD;font-weight:600;">Prazo:</span> <span style="color:white;font-weight:800;">${formatDate(e.dataLiberacaoPlanejada)}</span>` : `<span style="color:#CBD5E1;font-style:italic;font-size:0.78rem;">Em definição</span>`;
               }
 
-              const cardBorderLeft = isSemVerba ? '4px solid #EF4444' : '4px solid #1E88E5';
-              const cardBorder = isSemVerba ? '1px solid rgba(239,68,68,0.4)' : '1px solid rgba(30,136,229,0.25)';
-              const cardBg = isSemVerba ? 'rgba(239,68,68,0.06)' : 'rgba(255,255,255,0.035)';
+              const cardBorderLeft = isRedAlert ? '4px solid #EF4444' : '4px solid #1E88E5';
+              const cardBorder = isRedAlert ? '1px solid rgba(239,68,68,0.4)' : '1px solid rgba(30,136,229,0.25)';
+              const cardBg = isRedAlert ? 'rgba(239,68,68,0.06)' : 'rgba(255,255,255,0.035)';
 
               return `
                 <div style="background:${cardBg};border:${cardBorder};border-left:${cardBorderLeft};padding:8px 12px;border-radius:8px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 2px 6px rgba(0,0,0,0.2);">
@@ -1722,90 +1776,10 @@ window.MeetingMode = (() => {
         <div style="flex:1;overflow:hidden;position:relative;display:flex;align-items:center;height:100%;white-space:nowrap;">
           <div style="display:flex;width:max-content;animation:tvTickerScroll 100s linear infinite;white-space:nowrap;align-items:center;">
             <div style="display:flex;align-items:center;white-space:nowrap;flex-shrink:0;">
-              
-              <div style="display:inline-flex;align-items:center;margin-right:60px;gap:8px;font-size:0.95rem;font-weight:700;white-space:nowrap;flex-shrink:0;">
-                <span style="font-size:1.15rem;">🚨</span>
-                <span style="color:#EF4444;font-weight:900;letter-spacing:0.02em;">RAMAL DE EMERGÊNCIA:</span>
-                <span style="background:rgba(239,68,68,0.25);color:#FCA5A5;border:1px solid rgba(239,68,68,0.5);padding:3px 12px;border-radius:4px;font-weight:900;font-size:1.1rem;letter-spacing:0.05em;">241</span>
-              </div>
-              <div style="display:inline-flex;align-items:center;margin-right:40px;gap:8px;font-size:0.95rem;font-weight:700;white-space:nowrap;flex-shrink:0;">
-                <span style="font-size:1.15rem;">⏰</span>
-                <span style="color:#38BDF8;font-weight:900;letter-spacing:0.04em;background:rgba(56,189,248,0.18);border:1px solid rgba(56,189,248,0.4);padding:3px 10px;border-radius:4px;">HORÁRIOS DE PAUSAS:</span>
-              </div>
-              <div style="display:inline-flex;align-items:center;margin-right:60px;gap:8px;font-size:0.95rem;font-weight:700;white-space:nowrap;flex-shrink:0;">
-                <span style="font-size:1.15rem;">☕</span>
-                <span style="color:#FBBF24;font-weight:900;letter-spacing:0.02em;">CAFÉ DA MANHÃ:</span>
-                <span style="color:white;font-weight:800;background:rgba(251,191,36,0.15);border:1px solid rgba(251,191,36,0.3);padding:2px 8px;border-radius:4px;">07:45 às 08:00</span>
-              </div>
-              <div style="display:inline-flex;align-items:center;margin-right:60px;gap:8px;font-size:0.95rem;font-weight:700;white-space:nowrap;flex-shrink:0;">
-                <span style="font-size:1.15rem;">🍽️</span>
-                <span style="color:#F59E0B;font-weight:900;letter-spacing:0.02em;">HORÁRIO DE ALMOÇO:</span>
-                <span style="color:white;font-weight:800;background:rgba(245,158,11,0.15);border:1px solid rgba(245,158,11,0.3);padding:2px 8px;border-radius:4px;">12:00 às 13:00</span>
-              </div>
-              <div style="display:inline-flex;align-items:center;margin-right:60px;gap:8px;font-size:0.95rem;font-weight:700;white-space:nowrap;flex-shrink:0;">
-                <span style="font-size:1.15rem;">☕</span>
-                <span style="color:#FB923C;font-weight:900;letter-spacing:0.02em;">CAFÉ DA TARDE:</span>
-                <span style="color:white;font-weight:800;background:rgba(251,146,60,0.15);border:1px solid rgba(251,146,60,0.3);padding:2px 8px;border-radius:4px;">15:30 às 15:40</span>
-              </div>
-              <div style="display:inline-flex;align-items:center;margin-right:60px;gap:8px;font-size:0.95rem;font-weight:700;white-space:nowrap;flex-shrink:0;">
-                <span style="font-size:1.15rem;">🏁</span>
-                <span style="color:#A78BFA;font-weight:900;letter-spacing:0.02em;">FIM DO EXPEDIENTE:</span>
-                <span style="color:white;font-weight:800;background:rgba(167,139,250,0.18);border:1px solid rgba(167,139,250,0.4);padding:2px 8px;border-radius:4px;">17:42</span>
-              </div>
-              <div style="display:inline-flex;align-items:center;margin-right:60px;gap:8px;font-size:0.95rem;font-weight:700;white-space:nowrap;flex-shrink:0;">
-                <span style="font-size:1.15rem;">🦺</span>
-                <span style="color:#38BDF8;font-weight:900;letter-spacing:0.02em;">UTILIZE O SEU EPI:</span>
-                <span style="color:#F8FAFC;font-style:italic;">"Utilize sempre todos os EPIs obrigatórios! A sua segurança e a sua vida vêm em primeiro lugar!"</span>
-              </div>
-              <div style="display:inline-flex;align-items:center;margin-right:60px;gap:8px;font-size:0.95rem;font-weight:700;white-space:nowrap;flex-shrink:0;">
-                <span style="font-size:1.15rem;">🛡️</span>
-                <span style="color:#10B981;font-weight:900;letter-spacing:0.02em;">SUA FAMÍLIA TE ESPERA:</span>
-                <span style="color:#F8FAFC;font-style:italic;">"Nenhum trabalho é tão urgente que não possa ser feito com total segurança!"</span>
-              </div>
-
+              ${tickerItemsHtml}
             </div>
             <div style="display:flex;align-items:center;white-space:nowrap;flex-shrink:0;">
-              
-              <div style="display:inline-flex;align-items:center;margin-right:60px;gap:8px;font-size:0.95rem;font-weight:700;white-space:nowrap;flex-shrink:0;">
-                <span style="font-size:1.15rem;">🚨</span>
-                <span style="color:#EF4444;font-weight:900;letter-spacing:0.02em;">RAMAL DE EMERGÊNCIA:</span>
-                <span style="background:rgba(239,68,68,0.25);color:#FCA5A5;border:1px solid rgba(239,68,68,0.5);padding:3px 12px;border-radius:4px;font-weight:900;font-size:1.1rem;letter-spacing:0.05em;">241</span>
-              </div>
-              <div style="display:inline-flex;align-items:center;margin-right:40px;gap:8px;font-size:0.95rem;font-weight:700;white-space:nowrap;flex-shrink:0;">
-                <span style="font-size:1.15rem;">⏰</span>
-                <span style="color:#38BDF8;font-weight:900;letter-spacing:0.04em;background:rgba(56,189,248,0.18);border:1px solid rgba(56,189,248,0.4);padding:3px 10px;border-radius:4px;">HORÁRIOS DE PAUSAS:</span>
-              </div>
-              <div style="display:inline-flex;align-items:center;margin-right:60px;gap:8px;font-size:0.95rem;font-weight:700;white-space:nowrap;flex-shrink:0;">
-                <span style="font-size:1.15rem;">☕</span>
-                <span style="color:#FBBF24;font-weight:900;letter-spacing:0.02em;">CAFÉ DA MANHÃ:</span>
-                <span style="color:white;font-weight:800;background:rgba(251,191,36,0.15);border:1px solid rgba(251,191,36,0.3);padding:2px 8px;border-radius:4px;">07:45 às 08:00</span>
-              </div>
-              <div style="display:inline-flex;align-items:center;margin-right:60px;gap:8px;font-size:0.95rem;font-weight:700;white-space:nowrap;flex-shrink:0;">
-                <span style="font-size:1.15rem;">🍽️</span>
-                <span style="color:#F59E0B;font-weight:900;letter-spacing:0.02em;">HORÁRIO DE ALMOÇO:</span>
-                <span style="color:white;font-weight:800;background:rgba(245,158,11,0.15);border:1px solid rgba(245,158,11,0.3);padding:2px 8px;border-radius:4px;">12:00 às 13:00</span>
-              </div>
-              <div style="display:inline-flex;align-items:center;margin-right:60px;gap:8px;font-size:0.95rem;font-weight:700;white-space:nowrap;flex-shrink:0;">
-                <span style="font-size:1.15rem;">☕</span>
-                <span style="color:#FB923C;font-weight:900;letter-spacing:0.02em;">CAFÉ DA TARDE:</span>
-                <span style="color:white;font-weight:800;background:rgba(251,146,60,0.15);border:1px solid rgba(251,146,60,0.3);padding:2px 8px;border-radius:4px;">15:30 às 15:40</span>
-              </div>
-              <div style="display:inline-flex;align-items:center;margin-right:60px;gap:8px;font-size:0.95rem;font-weight:700;white-space:nowrap;flex-shrink:0;">
-                <span style="font-size:1.15rem;">🏁</span>
-                <span style="color:#A78BFA;font-weight:900;letter-spacing:0.02em;">FIM DO EXPEDIENTE:</span>
-                <span style="color:white;font-weight:800;background:rgba(167,139,250,0.18);border:1px solid rgba(167,139,250,0.4);padding:2px 8px;border-radius:4px;">17:42</span>
-              </div>
-              <div style="display:inline-flex;align-items:center;margin-right:60px;gap:8px;font-size:0.95rem;font-weight:700;white-space:nowrap;flex-shrink:0;">
-                <span style="font-size:1.15rem;">🦺</span>
-                <span style="color:#38BDF8;font-weight:900;letter-spacing:0.02em;">UTILIZE O SEU EPI:</span>
-                <span style="color:#F8FAFC;font-style:italic;">"Utilize sempre todos os EPIs obrigatórios! A sua segurança e a sua vida vêm em primeiro lugar!"</span>
-              </div>
-              <div style="display:inline-flex;align-items:center;margin-right:60px;gap:8px;font-size:0.95rem;font-weight:700;white-space:nowrap;flex-shrink:0;">
-                <span style="font-size:1.15rem;">🛡️</span>
-                <span style="color:#10B981;font-weight:900;letter-spacing:0.02em;">SUA FAMÍLIA TE ESPERA:</span>
-                <span style="color:#F8FAFC;font-style:italic;">"Nenhum trabalho é tão urgente que não possa ser feito com total segurança!"</span>
-              </div>
-
+              ${tickerItemsHtml}
             </div>
           </div>
         </div>
